@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NoxNo Client</string>
+    <string name="app_description">NoxNo Client — PVP Client for Minecraft Bedrock</string>
+    <string name="keybind_service_description">Used so NoxNo Client can capture keyboard/gamepad/extra mouse button keybinds.</string>
+</resources>
