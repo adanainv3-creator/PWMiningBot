@@ -1,0 +1,8 @@
+local.properties
+*.jks
+*.keystore
+*.jks
+*.keystore
+
+# NoxNo Client release signing key - intentionally tracked (see app/debug.jks)
+!app/debug.jks
