@@ -69,12 +69,14 @@ object EntityTracker : PacketEventBus.PacketListener {
         var helmetItem   : ItemData? = null,
         var chestplateItem: ItemData? = null,
         var leggingsItem : ItemData? = null,
-        var bootsItem    : ItemData? = null
+        var bootsItem    : ItemData? = null,
+        var groundItem   : ItemData? = null
     ) {
         val speedXZ     : Float   get() = MathUtil.dist2(x, z, prevX, prevZ)
         val isMoving    : Boolean get() = speedXZ > 0.01f
         val isCrystal   : Boolean get() = type == EntityType.CRYSTAL || identifier.contains("crystal", ignoreCase = true)
         val isPlayer    : Boolean get() = type == EntityType.PLAYER
+        val isItem      : Boolean get() = type == EntityType.ITEM
         val isHostile   : Boolean get() = type == EntityType.MONSTER
         val healthPercent: Float  get() = if (maxHealth > 0f) health / maxHealth else 0f
         fun predictedPosition(t: Float) = Triple(x + velX * t, y + velY * t, z + velZ * t)
@@ -249,7 +251,7 @@ object EntityTracker : PacketEventBus.PacketListener {
             is StartGamePacket          -> handleStartGame(p)
             is AddEntityPacket          -> handleAddEntity(p)
             is AddPlayerPacket          -> handleAddPlayer(p)
-            is AddItemEntityPacket      -> cacheByNetId(p.itemInHand)
+            is AddItemEntityPacket      -> { cacheByNetId(p.itemInHand); handleAddItemEntity(p) }
             is RemoveEntityPacket       -> handleRemoveEntity(p)
             is MoveEntityAbsolutePacket -> handleMoveAbsolute(p)
             is MoveEntityDeltaPacket    -> handleMoveDelta(p)
@@ -328,6 +330,30 @@ object EntityTracker : PacketEventBus.PacketListener {
         if (meta != null) {
             metadataScope.launch { applyMetadata(e, meta) }
         }
+    }
+
+    // AddItemEntityPacket, AddEntityPacket'in aksine bir "identifier" string'i
+    // taşımaz - sadece itemInHand (ItemData) + konum/motion verir. Item'ın
+    // gerçek kimliği (elmas, altın vb.) groundItem alanında tutuluyor; ESP gibi
+    // modüller identifier yerine groundItem üzerinden InventoryUtil.resolveIdentifier
+    // ile okumalı. Aynı entities/uniqueToRuntime map'lerine kaydedildiği için
+    // RemoveEntityPacket ve konum paketleri (Move*) otomatik olarak uygulanır.
+    private fun handleAddItemEntity(p: AddItemEntityPacket) {
+        val e = TrackedEntity(
+            runtimeId  = p.runtimeEntityId,
+            uniqueId   = p.uniqueEntityId,
+            identifier = "minecraft:item",
+            type       = EntityType.ITEM,
+            x          = p.position.x,
+            y          = p.position.y,
+            z          = p.position.z,
+            velX       = p.motion.x,
+            velY       = p.motion.y,
+            velZ       = p.motion.z,
+            groundItem = p.itemInHand
+        )
+        entities[p.runtimeEntityId] = e; uniqueToRuntime[p.uniqueEntityId] = p.runtimeEntityId
+        notifyUpdate()
     }
 
     private fun handleAddPlayer(p: AddPlayerPacket) {
@@ -807,6 +833,7 @@ object EntityTracker : PacketEventBus.PacketListener {
     }
 
     fun getPlayers (range: Float = Float.MAX_VALUE) = getEntitiesInRange(range) { it.isPlayer }
+    fun getGroundItems(range: Float = Float.MAX_VALUE) = getEntitiesInRange(range) { it.isItem }
     fun getHostiles(range: Float = Float.MAX_VALUE) = getEntitiesInRange(range) { it.isHostile }
     fun getCrystals(range: Float = Float.MAX_VALUE) = getEntitiesInRange(range) { it.isCrystal }
 

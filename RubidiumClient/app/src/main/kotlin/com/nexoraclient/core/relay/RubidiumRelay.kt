@@ -5,6 +5,7 @@ import com.rubidiumclient.core.relay.codec.CodecRegistry
 import com.rubidiumclient.utils.DiagLog
 import io.netty.bootstrap.ServerBootstrap
 import io.netty.channel.Channel
+import io.netty.channel.ChannelFuture
 import io.netty.channel.nio.NioEventLoopGroup
 import io.netty.channel.socket.nio.NioDatagramChannel
 import org.cloudburstmc.netty.channel.raknet.RakChannelFactory
@@ -15,6 +16,7 @@ import org.cloudburstmc.protocol.bedrock.PacketDirection
 import org.cloudburstmc.protocol.bedrock.codec.BedrockCodec
 import org.cloudburstmc.protocol.bedrock.netty.initializer.BedrockChannelInitializer
 import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 class RubidiumRelay(
@@ -34,6 +36,30 @@ class RubidiumRelay(
     private var serverChannel: Channel?           = null
 
     val sessions = CopyOnWriteArrayList<RubidiumRelaySession>()
+
+    // Oyun-içi quit + hemen rejoin senaryosu: yerel relay (bu obje) tüm oturum
+    // boyunca AÇIK kalır, her yeniden girişte createSession0() yeni bir
+    // RubidiumRelaySession yaratır ve o kendi connectToServer()'ını çağırır.
+    // Önceki oturumun gerçek sunucuya giden graceful disconnect'i (bkz.
+    // RubidiumRelaySession.closeServerConnection()) ASENKRON tamamlanıyordu ve
+    // hiçbir şey yeni oturumun connectToServer()'ının bunu BEKLEMESİNİ garanti
+    // etmiyordu. Hızlı reconnect'te yeni bağlantı isteği, sunucuya eski
+    // disconnect bildirimi ulaşmadan/işlenmeden varıyor ve sunucu XUID hâlâ
+    // "bağlı" sanıp "already connected" ile reddediyordu. Şimdi her oturum
+    // kendi outbound kanalının closeFuture'ını burada remoteHost:remotePort
+    // anahtarıyla kaydediyor; yeni bir oturum aynı hedefe bağlanmadan önce
+    // varsa öncekinin bu future'ını (kısa bir üst sınırla) bekliyor.
+    private val lastOutboundClose = ConcurrentHashMap<String, ChannelFuture>()
+
+    internal fun trackOutboundClosing(host: String, port: Int, future: ChannelFuture) {
+        lastOutboundClose["$host:$port"] = future
+    }
+
+    internal fun awaitPreviousOutboundClose(host: String, port: Int, maxWaitMs: Long) {
+        val future = lastOutboundClose["$host:$port"] ?: return
+        if (future.isDone) return
+        try { future.awaitUninterruptibly(maxWaitMs) } catch (_: Exception) {}
+    }
 
     @Volatile var remoteHost: String = ""
         internal set

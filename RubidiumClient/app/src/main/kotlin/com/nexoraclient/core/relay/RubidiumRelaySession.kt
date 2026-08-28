@@ -83,6 +83,13 @@ class RubidiumRelaySession internal constructor(
             return
         }
 
+        // Hızlı quit+rejoin: aynı hedefe önceki oturumdan kalan outbound bağlantı
+        // henüz kapanmamış olabilir (bkz. RubidiumRelay.awaitPreviousOutboundClose
+        // yorumu). En fazla 1.5sn bekleyip sonra devam ediyoruz - future zaten
+        // tamamlanmışsa bu anında döner, gerçek bir bekleme sadece yarış anında
+        // oluşur.
+        relay.awaitPreviousOutboundClose(remoteHost, remotePort, 1500L)
+
         val addr = InetSocketAddress(remoteHost, remotePort)
 
         Bootstrap()
@@ -262,6 +269,7 @@ class RubidiumRelaySession internal constructor(
         try { srv?.disconnect() } catch (_: Exception) {}
 
         if (channel != null && channel.isOpen) {
+            relay.trackOutboundClosing(remoteHost, remotePort, channel.closeFuture())
             channel.closeFuture().addListener {
                 try { serverEventLoop.shutdownGracefully() } catch (_: Exception) {}
             }

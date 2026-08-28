@@ -43,11 +43,23 @@ object BaseHunterStore {
     }
 
     fun addHuntSpot(name: String, x: Float, y: Float, z: Float) {
+        // ÖNEMLİ: isme göre değil, KONUMA göre tekilleştiriyoruz. AutoBaseFinder
+        // ve AutoTravel birbirinden bağımsız iki sayaç kullanıyor (ikisi de her
+        // onEnable()'da 1'den başlayıp "base1", "base2"... üretiyor) — isme göre
+        // distinctBy kullanmak, farklı modüllerin ya da aynı modülün iki ayrı
+        // enable turunun ürettiği aynı isimli ama TAMAMEN FARKLI konumdaki
+        // kayıtların birbirinin üstüne yazılmasına yol açıyordu ("sadece 2 tane
+        // kaydediliyor, yenisi eskisini siliyor" şikayetinin kaynağı buydu).
+        // Konum bazlı tekilleştirme hem bu çakışmayı ortadan kaldırıyor hem de
+        // aynı fiziksel bazın tekrar tekrar taranıp listeyi şişirmesini engelliyor.
         val spot = SavedSpot(name, x, y, z, SpotSource.HUNT)
         _huntSpots.value = (listOf(spot) + _huntSpots.value)
-            .distinctBy { it.name }
+            .distinctBy { posKey(it.x, it.y, it.z) }
             .take(MAX_HUNT_SPOTS)
     }
+
+    private fun posKey(x: Float, y: Float, z: Float) =
+        Triple(x.toInt(), y.toInt(), z.toInt())
 
     fun removeHuntSpot(spot: SavedSpot) {
         _huntSpots.value = _huntSpots.value.filterNot { it.name == spot.name && it.timestamp == spot.timestamp }

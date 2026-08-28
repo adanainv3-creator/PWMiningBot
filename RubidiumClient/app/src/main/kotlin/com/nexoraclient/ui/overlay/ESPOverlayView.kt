@@ -13,6 +13,7 @@ import com.rubidiumclient.module.visual.ArrayListModule
 import com.rubidiumclient.module.visual.ArmorHudModule
 import com.rubidiumclient.module.visual.ChunkFinder
 import com.rubidiumclient.module.visual.ESP
+import com.rubidiumclient.module.visual.ItemESPModule
 import com.rubidiumclient.module.visual.ShulkerPreview
 import com.rubidiumclient.module.visual.TargetESP
 import com.rubidiumclient.module.visual.Xray
@@ -52,6 +53,7 @@ class ESPOverlayView(context: Context) : View(context) {
     // combine'ına ne onDraw çağrısına dahildi). "TargetESP hiç çalışmıyor"
     // şikayetinin tek sebebi buydu.
     private val targetEspModule: TargetESP? by lazy { ModuleManager.byName("TargetESP") as? TargetESP }
+    private val itemEspModule: ItemESPModule? by lazy { ModuleManager.byName("ItemESP") as? ItemESPModule }
     private val shulkerPreviewModule: ShulkerPreview? by lazy { ModuleManager.byName("ShulkerPreview") as? ShulkerPreview }
     private val performanceModule: Performance? by lazy { ModuleManager.byName("Performance") as? Performance }
 
@@ -114,10 +116,12 @@ class ESPOverlayView(context: Context) : View(context) {
             val armorHud = armorHudModule?.enabledFlow ?: flowOf(false)
             val targetEsp = targetEspModule?.enabledFlow ?: flowOf(false)
             val shulkerPreview = shulkerPreviewModule?.enabledFlow ?: flowOf(false)
+            val itemEsp = itemEspModule?.enabledFlow ?: flowOf(false)
 
             // 5'ten fazla flow: iki katmanlı combine
             val baseActive = combine(esp, xray, arrayList, chunkFinder) { a, b, c, d -> a || b || c || d }
-            combine(baseActive, armorHud, targetEsp, shulkerPreview) { base, armor, target, shulker -> base || armor || target || shulker }
+            val extActive = combine(baseActive, armorHud, targetEsp, shulkerPreview) { base, armor, target, shulker -> base || armor || target || shulker }
+            combine(extActive, itemEsp) { base, item -> base || item }
                 .collect { anyActive ->
                     hasActiveVisualModule = anyActive
                     if (anyActive && !isLoopRunning) resumeLoop()
@@ -176,6 +180,11 @@ class ESPOverlayView(context: Context) : View(context) {
         val shulkerPreview = shulkerPreviewModule
         if (shulkerPreview != null && shulkerPreview.isEnabled) {
             try { shulkerPreview.render(canvas, width, height) } catch (_: Exception) {}
+        }
+
+        val itemEsp = itemEspModule
+        if (itemEsp != null && itemEsp.isEnabled) {
+            try { itemEsp.render(canvas, width, height) } catch (_: Exception) {}
         }
 
         val hudOn = performanceModule?.showPerformanceHud?.value == true

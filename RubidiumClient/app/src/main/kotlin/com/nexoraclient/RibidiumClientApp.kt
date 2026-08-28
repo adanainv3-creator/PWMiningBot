@@ -85,6 +85,7 @@ import com.rubidiumclient.module.visual.ArmorHudModule
 import com.rubidiumclient.module.visual.NoHurtCam
 import com.rubidiumclient.module.visual.ShulkerPreview
 import com.rubidiumclient.module.visual.TargetESP
+import com.rubidiumclient.module.visual.ItemESPModule
 import com.rubidiumclient.module.visual.Xray
 
 import com.rubidiumclient.module.player.AntiAfkModule
@@ -218,6 +219,7 @@ class RubidiumClientApp : Application() {
             // ── VISUAL ───────────────────────────────────────────────
             ESP(),
             TargetESP(),
+            ItemESPModule(),
             ShulkerPreview(),
             Xray(),
             FullBright(),
