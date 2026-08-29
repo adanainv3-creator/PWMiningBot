@@ -1,0 +1,21 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Build çıktıları
+app/build/
+*.apk
+*.aab
+
+# Keystore / imzalama materyali — CI her çalıştığında anlık üretir (bkz.
+# .github/workflows/build.yml), repoda ASLA bulunmamalı.
+*.jks
+*.keystore
+keystore.properties

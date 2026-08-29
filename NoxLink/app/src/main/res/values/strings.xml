@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">NoxLink</string>
+    <string name="hint_url">Paste the video link here (e.g. https://.../video.mp4)</string>
+    <string name="btn_download">Download</string>
+    <string name="msg_empty_url">Please enter a valid link</string>
+    <string name="msg_download_started">Download started, check notifications for progress</string>
+    <string name="msg_invalid_url">Invalid link</string>
+    <string name="msg_perm_needed">Storage permission required</string>
+    <string name="msg_resolving_link">Resolving link\u2026</string>
+</resources>

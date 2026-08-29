@@ -1,0 +1,22 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
+    }
+}
+
+// FIX: settings.gradle zaten dependencyResolutionManagement altında
+// google()/mavenCentral()'ı tanımlayıp FAIL_ON_PROJECT_REPOS modunu
+// açmış durumda — bu, proje build.gradle dosyalarının kendi repositories{}
+// bloğu tanımlamasını yasaklar (repository yönetimini tek yerde toplamak
+// için). Buradaki eski allprojects { repositories {...} } bloğu bu kuralı
+// ihlal ediyordu ("Build was configured to prefer settings repositories
+// over project repositories" hatasının kaynağı), kaldırıldı.
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
